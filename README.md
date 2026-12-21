@@ -60,11 +60,19 @@ Open http://localhost:8080.
 
 ## Set up your own monitor
 
-### 1. List your endpoints
+### 1. Make a private copy and list your endpoints
 
-Create a private repository with two files. Keep it private: the list shows what you run.
+Your list of endpoints shows what you run, so it belongs in a private repository. Create an empty private repository and push a copy of this one to it:
 
-`config.yaml`
+```sh
+git clone https://github.com/yopazerbot/olive-uptime.git my-monitor
+cd my-monitor
+git remote rename origin upstream
+git remote add origin https://github.com/<you>/my-monitor.git
+git push -u origin main
+```
+
+Then replace the example in `config.yaml` with your endpoints:
 
 ```yaml
 endpoints:
@@ -93,14 +101,9 @@ endpoints:
     interval: 5m
 ```
 
-`Dockerfile`
+A change to the endpoints is a commit to your repository. The monitor reads the file when it starts and refuses to start when the file has a mistake. The message names the endpoint and the mistake.
 
-```dockerfile
-FROM ghcr.io/yopazerbot/olive-uptime:0.1.0
-COPY config.yaml /app/config.yaml
-```
-
-A change to the endpoints is a commit to this repository. The monitor reads the file when it starts and refuses to start when the file has a mistake. The message names the endpoint and the mistake.
+A newer version of Olive Uptime comes in with `git pull upstream main`.
 
 ### 2. Create the login
 
@@ -143,7 +146,7 @@ Slack shows the times in the time zone of the reader.
 
 #### On Railway
 
-1. Create a project and a service from your repository. Railway builds the `Dockerfile`.
+1. Create a project and a service from your private repository. Railway builds the `Dockerfile`.
 2. Add a volume to the service, mounted at `/data`.
 3. Set the variables from the [table below](#environment-variables). Add `RAILWAY_RUN_UID=0`: Railway mounts volumes for the root user, and the image runs as another user.
 4. In the service settings, set the healthcheck path to `/health`.
@@ -153,17 +156,20 @@ Slack shows the times in the time zone of the reader.
 #### With Docker
 
 ```sh
+docker build -t olive-uptime .
+
 docker run -d --name olive-uptime \
   -p 8080:8080 \
   -v olive-uptime-data:/data \
-  -v "$(pwd)/config.yaml:/app/config.yaml:ro" \
   -e PUBLIC_URL=https://status.example.com \
   -e OIDC_ISSUER_URL=https://login.microsoftonline.com/<tenant-id>/v2.0 \
   -e OIDC_CLIENT_ID=<client-id> \
   -e OIDC_CLIENT_SECRET=<client-secret> \
   -e SLACK_WEBHOOK_URL=<webhook-url> \
-  ghcr.io/yopazerbot/olive-uptime:0.1.0
+  olive-uptime
 ```
+
+The image holds your `config.yaml`. Build it again after a change to the endpoints.
 
 The container speaks plain HTTP on port 8080. Put a reverse proxy with TLS in front of it: `PUBLIC_URL` must start with `https://`.
 
