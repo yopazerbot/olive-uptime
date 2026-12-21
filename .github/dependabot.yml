@@ -5,11 +5,14 @@ updates:
     schedule:
       interval: weekly
 
-  # Base images of the Dockerfile
+  # Base images of the Dockerfile. Node.js stays on 24: the build stage and the run stage use the same version.
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

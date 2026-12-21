@@ -58,6 +58,7 @@ export async function startProvider({ clientId, clientSecret, claims }) {
   const codes = new Map();
   const authorizeRequests = [];
   let issuer = "";
+  let forgedKey = null;
 
   const json = (res, status, value) => {
     res.writeHead(status, { "content-type": "application/json" });
@@ -115,7 +116,8 @@ export async function startProvider({ clientId, clientSecret, claims }) {
         .setAudience(clientId)
         .setIssuedAt()
         .setExpirationTime("5m")
-        .sign(privateKey);
+        .sign(forgedKey ?? privateKey);
+      forgedKey = null;
       return json(res, 200, { access_token: "not-used", token_type: "Bearer", expires_in: 300, id_token: idToken });
     }
 
@@ -125,7 +127,11 @@ export async function startProvider({ clientId, clientSecret, claims }) {
 
   const port = await listen(server);
   issuer = "http://127.0.0.1:" + port;
-  return { issuer, authorizeRequests, stop: () => close(server) };
+  // The next ID token is signed with a key the provider does not publish.
+  const forgeNextToken = async () => {
+    forgedKey = (await generateKeyPair("RS256")).privateKey;
+  };
+  return { issuer, authorizeRequests, forgeNextToken, stop: () => close(server) };
 }
 
 // A browser stand-in: keeps cookies and never follows a redirect by itself.

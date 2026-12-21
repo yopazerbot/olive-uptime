@@ -18,8 +18,11 @@ export function createAuth({ login, publicUrl, store, now = Date.now, log = () =
 
   async function discover() {
     if (!provider) {
-      const options = login.issuerUrl.protocol === "http:" ? { execute: [oidc.allowInsecureRequests] } : undefined;
-      provider = await oidc.discovery(login.issuerUrl, login.clientId, login.clientSecret, undefined, options);
+      // The library trusts the TLS connection to the token endpoint by default.
+      // This also checks the signature of the ID token against the keys of the issuer.
+      const execute = [oidc.enableNonRepudiationChecks];
+      if (login.issuerUrl.protocol === "http:") execute.push(oidc.allowInsecureRequests);
+      provider = await oidc.discovery(login.issuerUrl, login.clientId, login.clientSecret, undefined, { execute });
     }
     return provider;
   }

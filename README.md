@@ -13,12 +13,12 @@ It is self-hosted and runs as one small container. Olive Uptime is an open sourc
 
 ## What it does
 
-- **Checks.** Each endpoint is requested on an interval (60 seconds by default). The answer is compared with what you expect: the HTTP status, the body, fields in a JSON body.
-- **Certificates.** For every HTTPS endpoint the monitor reads the TLS certificate. The check fails when the certificate expires within 14 days.
-- **Alarms.** One Slack message when an endpoint is down (3 failed checks in a row). One message when it answers again (2 good checks in a row).
-- **History.** 90 days of results in one SQLite file.
-- **Dashboard.** Current state, response times, certificates and incidents. Sign-in runs through OpenID Connect, for example Microsoft Entra ID.
-- **Watchdog.** An optional Cloudflare Worker that sends a Slack message when the monitor itself stops answering.
+- It requests each endpoint on an interval (60 seconds by default) and compares the answer with what you expect: the HTTP status, the body, fields in a JSON body.
+- It reads the TLS certificate of every HTTPS endpoint. The check fails when the certificate expires within 14 days.
+- It sends one Slack message when an endpoint is down (3 failed checks in a row) and one when it answers again (2 good checks in a row).
+- It keeps 90 days of results in one SQLite file.
+- It shows the current state, response times, certificates and incidents on a dashboard. Sign-in runs through OpenID Connect, for example with Microsoft Entra ID.
+- It comes with a watchdog: an optional Cloudflare Worker that sends a Slack message when the monitor itself stops answering.
 
 ## How it works
 
@@ -40,10 +40,11 @@ flowchart LR
 | | |
 | --- | --- |
 | Runtime | One Node.js 24 process, no build step |
-| Dependencies | 2: `openid-client` for the login, `yaml` for the config file |
+| Dependencies | 2 (`openid-client` for the login, `yaml` for the config file) |
 | Storage | The SQLite module that ships with Node.js, one file |
 | Image | Distroless, no shell, runs as a non-root user |
-| Configuration | One YAML file for the endpoints, environment variables for the secrets |
+| Endpoints | One YAML file, `config.yaml` |
+| Secrets | Environment variables |
 
 ## Try the demo
 
@@ -118,7 +119,7 @@ The dashboard uses OpenID Connect. These steps are for Microsoft Entra ID.
 
 For a second lock inside the monitor, set `OIDC_ALLOWED_SUBJECTS` to a comma-separated list of user Object IDs. The monitor then refuses every other account, whatever Entra ID allows.
 
-Other providers work when they offer OpenID Connect discovery, the authorization code flow with PKCE, and a client secret. The redirect URI is always `PUBLIC_URL` followed by `/auth/callback`.
+Another provider needs OpenID Connect discovery, the authorization code flow with PKCE and a client secret. The redirect URI is always `PUBLIC_URL` followed by `/auth/callback`.
 
 ### 3. Create the Slack webhook
 
@@ -132,12 +133,12 @@ The messages look like this:
 ```
 :red_circle: shop.example (Shop) does not answer as expected
 HTTP 503 (expected 200)
-Since Jan 15th at 13:00. 3 checks in a row failed.
+Since today at 13:00. 3 checks in a row failed.
 https://shop.example/
 Open the dashboard
 
 :large_green_circle: shop.example (Shop) answers again
-Down for 18 minutes. Started Jan 15th at 13:00.
+Down for 18 minutes. Started today at 13:00.
 ```
 
 Slack shows the times in the time zone of the reader.
@@ -175,7 +176,7 @@ The container speaks plain HTTP on port 8080. Put a reverse proxy with TLS in fr
 
 ### 5. Add the watchdog (optional)
 
-A monitor that is down cannot say so. The watchdog is a Cloudflare Worker that requests `/health` every 5 minutes. After 2 failed requests in a row it sends a Slack message, and one more when the monitor answers again. It fits in the free Workers plan.
+The monitor cannot send an alarm when it is down itself. The watchdog is a Cloudflare Worker that requests `/health` every 5 minutes. After 2 failed requests in a row it sends a Slack message, and one more when the monitor answers again. It fits in the free Workers plan.
 
 ```sh
 cd watchdog
@@ -185,7 +186,7 @@ npx wrangler deploy
 npx wrangler secret put SLACK_WEBHOOK_URL
 ```
 
-Use the address your host gave the monitor (on Railway: `*.up.railway.app`), not a domain that runs through your own Cloudflare zone. A firewall or bot rule on that zone can block the request of the Worker.
+Use the address your host gave the monitor (on Railway: `*.up.railway.app`). With a domain that runs through your own Cloudflare zone, a firewall or bot rule on that zone can block the request of the Worker.
 
 ## config.yaml
 
@@ -255,17 +256,19 @@ The dashboard and the Slack messages show the placeholder, never the value.
 | `DATA_DIR` | no | Folder of the SQLite file. `/data` in the image. |
 | `CONFIG_PATH` | no | Path of the config file. `/app/config.yaml` in the image. |
 
-Without the four login variables the monitor does not start. A dashboard without a login never happens by accident.
+Without the four login variables the monitor does not start.
 
 ## Security
 
-- **Read-only dashboard.** Nothing on the dashboard changes the monitor. Endpoints change only through `config.yaml`.
-- **Login.** Authorization code flow with PKCE, state and nonce. The ID token is checked against the keys of the issuer.
-- **Sessions.** A random 256-bit value in a `__Host-` cookie (`Secure`, `HttpOnly`, `SameSite=Lax`). The database keeps a SHA-512 hash of it. A session lasts 8 hours. Signing out deletes it on the server.
-- **Open routes.** `/health` answers `{"status":"up"}` or `{"status":"down"}`. The sign-in page and the stylesheet, script and fonts are open too. Everything else asks for a session.
-- **Secrets.** They come from environment variables. Headers from `config.yaml` go to the configured address only, not to another host after a redirect.
-- **Browser.** A content security policy without inline scripts or styles, no framing, no referrer, no caching of pages or data, HSTS.
-- **Supply chain.** Base images are pinned by digest and GitHub Actions by commit. Dependabot proposes the updates.
+| Topic | What the monitor does |
+| --- | --- |
+| Dashboard | Read-only. Endpoints change only through `config.yaml`. |
+| Login | Authorization code flow with PKCE, state and nonce. The signature of the ID token is checked against the keys of the issuer. |
+| Sessions | A random 256-bit value in a `__Host-` cookie (`Secure`, `HttpOnly`, `SameSite=Lax`). The database keeps a SHA-512 hash of it. A session lasts 8 hours. Signing out deletes it on the server. |
+| Open routes | `/health` answers `{"status":"up"}` or `{"status":"down"}`. The sign-in page with its stylesheet, script and fonts is open too. Every other route asks for a session. |
+| Secrets | They come from environment variables. Headers from `config.yaml` are sent to the configured address only. A redirect to another host does not get them. |
+| Browser | A content security policy without inline scripts or styles, no framing, no referrer, no caching of pages or data, HSTS. |
+| Supply chain | Base images are pinned by digest and GitHub Actions by commit. Dependabot proposes the updates. |
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 

@@ -192,6 +192,17 @@ test("a refusal by the identity provider ends on the sign-in page", async () => 
   assert.match(await done.text(), /identity provider refused/);
 });
 
+test("an ID token signed with another key is refused", async () => {
+  const { visitor } = await start();
+  await provider.forgeNextToken();
+  const refused = await signIn(visitor);
+  assert.equal(refused.status, 403);
+  assert.match(await refused.text(), /could not be completed/);
+  assert.equal((await visitor.request("/api/status")).status, 401);
+
+  assert.equal((await signIn(visitor)).status, 303);
+});
+
 test("with a list of subjects only those accounts get in", async () => {
   const closed = await start({ env: { OIDC_ALLOWED_SUBJECTS: "someone-else" } });
   const refused = await signIn(closed.visitor);
