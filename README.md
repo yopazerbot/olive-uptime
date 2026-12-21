@@ -33,13 +33,16 @@ flowchart LR
   end
   sites["Your endpoints"]
   slack["Slack channel"]
-  watchdog["Watchdog<br/>Cloudflare Worker"]
+  watchdog["Watchdog<br/>Cloudflare Worker<br/>every 5 minutes"]
   you -->|dashboard| monitor
   you -.->|sign-in| idp
   monitor -->|request every minute| sites
   monitor -->|down, up again| slack
-  watchdog -->|"GET /health every 5 minutes"| monitor
+  watchdog -->|"GET /health"| monitor
   watchdog -->|monitor does not answer| slack
+  slack ~~~ pad[" "]
+  classDef blank fill:none,stroke:none
+  class pad blank
 ```
 
 | | |
