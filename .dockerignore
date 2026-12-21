@@ -1,0 +1,7 @@
+# Only what the image needs.
+*
+!package.json
+!package-lock.json
+!config.yaml
+!src
+!public

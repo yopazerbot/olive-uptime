@@ -1,0 +1,51 @@
+# Olive Uptime: the endpoints to check. This is the file you edit.
+# The README lists every setting.
+
+title: Uptime monitor
+
+# Settings for every endpoint. An endpoint can set its own value for each of them.
+defaults:
+  interval: 60s          # time between two checks
+  timeout: 10s           # a check without an answer in this time fails
+  alarm: true            # send a Slack message when the endpoint goes down
+  alarm-after: 3         # failed checks in a row before the endpoint counts as down
+  recover-after: 2       # good checks in a row before it counts as up again
+  certificate-days: 14   # the check fails when the certificate expires within this many days
+
+endpoints:
+  # Replace this entry with your own. Without "expect" the answer must be HTTP 200.
+  - name: example.com
+    group: Example
+    url: https://example.com/
+
+  # More patterns. Remove the "#" marks to use one.
+
+  # A hostname that only redirects, such as www to the bare domain:
+  # - name: www.shop.example
+  #   group: Shop
+  #   url: https://www.shop.example/
+  #   expect: redirect
+
+  # A health route that answers with JSON:
+  # - name: shop.example health
+  #   group: Shop
+  #   url: https://shop.example/healthz
+  #   expect:
+  #     status: 200
+  #     json:
+  #       ok: true
+
+  # A test site behind a login. 401 is the healthy answer. It is on the dashboard, without a Slack message:
+  # - name: staging.shop.example
+  #   group: Shop
+  #   url: https://staging.shop.example/
+  #   expect: 401
+  #   alarm: false
+  #   interval: 5m
+
+  # A route that needs a token. The value comes from the environment variable SHOP_TOKEN:
+  # - name: shop.example internal status
+  #   group: Shop
+  #   url: https://shop.example/internal/status
+  #   headers:
+  #     Authorization: Bearer ${SHOP_TOKEN}

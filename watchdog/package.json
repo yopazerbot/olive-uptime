@@ -1,0 +1,10 @@
+{
+  "name": "olive-uptime-watchdog",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  }
+}

@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  image:
+    name: Container image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the image
+        run: docker build -t olive-uptime .
+
+      - name: The monitor does not start without login settings
+        run: |
+          set +e
+          output=$(timeout 30 docker run --rm olive-uptime 2>&1)
+          code=$?
+          set -e
+          echo "$output"
+          echo "exit code: $code"
+          test "$code" = "1"
+          echo "$output" | grep -q "OIDC_CLIENT_SECRET is not set"
+
+      - name: Start the monitor with login settings
+        run: |
+          docker run -d --name monitor -p 8080:8080 \
+            -e PUBLIC_URL=http://localhost:8080 \
+            -e OIDC_ISSUER_URL=https://login.example.com \
+            -e OIDC_CLIENT_ID=ci \
+            -e OIDC_CLIENT_SECRET=ci \
+            olive-uptime
+
+      - name: The health route answers
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs monitor
+          exit 1
+
+      - name: The dashboard and its data ask for a login
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/status)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/)" = "303"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/signin)" = "200"
+
+      - name: The container does not run as root and writes its history
+        run: |
+          test "$(docker inspect --format '{{.Config.User}}' monitor)" = "65532"
+          docker cp monitor:/data/olive-uptime.db history.db
+          test -s history.db
+
+      - name: Show the monitor log
+        if: always()
+        run: docker logs monitor

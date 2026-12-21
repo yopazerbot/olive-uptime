@@ -1,0 +1,28 @@
+{
+  "name": "olive-uptime",
+  "version": "0.1.0",
+  "description": "Self-hosted uptime monitor with Slack alarms and OpenID Connect login",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test \"test/*.test.js\" \"watchdog/test/*.test.js\""
+  },
+  "dependencies": {
+    "openid-client": "^6.9.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "jose": "^6.3.1"
+  },
+  "homepage": "https://github.com/yopazerbot/olive-uptime",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yopazerbot/olive-uptime.git"
+  }
+}
