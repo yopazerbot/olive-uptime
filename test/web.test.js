@@ -66,7 +66,7 @@ test("every answer carries the security headers", async () => {
     assert.match(response.headers.get("content-security-policy"), /frame-ancestors 'none'/, path);
     assert.equal(response.headers.get("x-content-type-options"), "nosniff", path);
     assert.equal(response.headers.get("x-frame-options"), "DENY", path);
-    assert.equal(response.headers.get("referrer-policy"), "no-referrer", path);
+    assert.equal(response.headers.get("referrer-policy"), "same-origin", path);
   }
 });
 
@@ -224,6 +224,11 @@ test("signing out ends the session on the server", async () => {
 
   const foreign = await visitor.request("/logout", { method: "POST", headers: { origin: "https://evil.example" } });
   assert.equal(foreign.status, 403);
+  assert.equal((await visitor.request("/api/status")).status, 200);
+
+  // A browser sends "Origin: null" from a sandboxed frame, and from a page with the policy "no-referrer".
+  const opaque = await visitor.request("/logout", { method: "POST", headers: { origin: "null" } });
+  assert.equal(opaque.status, 403);
   assert.equal((await visitor.request("/api/status")).status, 200);
 
   const out = await visitor.request("/logout", { method: "POST", headers: { origin } });

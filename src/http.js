@@ -39,7 +39,9 @@ export function createHttpServer({ settings, title, monitor, auth, about, log = 
       "content-security-policy": CONTENT_SECURITY_POLICY,
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
-      "referrer-policy": "no-referrer",
+      // Other sites get no referrer. Within this site the browser keeps the Origin header on the
+      // sign-out form; with "no-referrer" it sends "Origin: null" and the check on /logout refuses it.
+      "referrer-policy": "same-origin",
       "cross-origin-opener-policy": "same-origin",
       ...(secure ? { "strict-transport-security": "max-age=31536000" } : {}),
       ...headers,

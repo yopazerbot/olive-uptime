@@ -275,7 +275,7 @@ Without the four login variables the monitor does not start.
 | Sessions | A random 256-bit value in a `__Host-` cookie (`Secure`, `HttpOnly`, `SameSite=Lax`). The database keeps a SHA-512 hash of it. A session lasts 8 hours. Signing out deletes it on the server. |
 | Open routes | `/health` answers `{"status":"up"}` or `{"status":"down"}`. The sign-in page with its stylesheet, script and fonts is open too. Every other route asks for a session. |
 | Secrets | They come from environment variables. Headers from `config.yaml` are sent to the configured address only. A redirect to another host does not get them. |
-| Browser | A content security policy without inline scripts or styles, no framing, no referrer, no caching of pages or data, HSTS. |
+| Browser | A content security policy without inline scripts or styles, no framing, no referrer to other sites, no caching of pages or data, HSTS. |
 | Supply chain | Base images are pinned by digest and GitHub Actions by commit. Dependabot proposes the updates. |
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
