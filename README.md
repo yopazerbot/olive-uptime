@@ -24,17 +24,22 @@ It is self-hosted and runs as one small container. Olive Uptime is an open sourc
 
 ```mermaid
 flowchart LR
+  you["You"]
+  idp["Identity provider<br/>(Entra ID)"]
   subgraph host["Your host (Railway, Docker)"]
     monitor["Olive Uptime<br/>checks, alarms, dashboard"]
-    history[("SQLite file<br/>in /data")]
-    monitor --- history
+    db[("SQLite file<br/>in /data")]
+    monitor --- db
   end
-  monitor -- "request every minute" --> endpoints["Your endpoints"]
-  monitor -- "down, up again" --> slack["Slack channel"]
-  you["You"] -- "dashboard" --> monitor
-  you -. "sign-in" .-> idp["Identity provider<br/>(Entra ID)"]
-  watchdog["Watchdog<br/>Cloudflare Worker, every 5 minutes"] -- "GET /health" --> monitor
-  watchdog -- "monitor does not answer" --> slack
+  sites["Your endpoints"]
+  slack["Slack channel"]
+  watchdog["Watchdog<br/>Cloudflare Worker"]
+  you -->|dashboard| monitor
+  you -.->|sign-in| idp
+  monitor -->|request every minute| sites
+  monitor -->|down, up again| slack
+  watchdog -->|"GET /health every 5 minutes"| monitor
+  watchdog -->|monitor does not answer| slack
 ```
 
 | | |
